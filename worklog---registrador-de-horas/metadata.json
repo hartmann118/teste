@@ -1,0 +1,6 @@
+{
+  "name": "WorkLog - Registrador de Horas",
+  "description": "Aplicativo para registro de horas trabalhadas remotamente, com cronômetro, campo de observações e geração de relatórios mensais.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}

@@ -1,0 +1,49 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Auth and Validation Helpers
+    function isSignedIn() { return request.auth != null; }
+    function isOwner(userId) { return isSignedIn() && request.auth.uid == userId; }
+    function isValidId(id) { return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$'); }
+    function incoming() { return request.resource.data; }
+    function existing() { return resource.data; }
+
+    // WorkLog Validation
+    function isValidWorkLog(data) {
+      return data.userId is string && data.userId.size() <= 128 &&
+             data.startTime is string && data.startTime.size() <= 64 &&
+             data.date is string && data.date.size() == 10 &&
+             data.status in ['running', 'completed'] &&
+             (!('endTime' in data) || (data.endTime is string && data.endTime.size() <= 64)) &&
+             (!('notes' in data) || (data.notes is string && data.notes.size() <= 5000));
+    }
+
+    match /workLogs/{logId} {
+      allow get: if isSignedIn() && isOwner(existing().userId) && isValidId(logId);
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      
+      allow create: if isSignedIn() && 
+                    isOwner(incoming().userId) && 
+                    isValidWorkLog(incoming()) && 
+                    isValidId(logId);
+      
+      allow update: if isSignedIn() && 
+                    isOwner(existing().userId) && 
+                    isOwner(incoming().userId) && 
+                    isValidWorkLog(incoming()) &&
+                    isValidId(logId) && (
+                      // Action: Stop timer
+                      (incoming().diff(existing()).affectedKeys().hasOnly(['endTime', 'status', 'notes', 'updatedAt'])) ||
+                      // Action: Edit notes/details
+                      (incoming().diff(existing()).affectedKeys().hasOnly(['notes', 'updatedAt']))
+                    );
+
+      allow delete: if isSignedIn() && isOwner(existing().userId) && isValidId(logId);
+    }
+  }
+}

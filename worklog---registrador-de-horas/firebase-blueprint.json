@@ -1,0 +1,24 @@
+{
+  "entities": {
+    "WorkLog": {
+      "title": "Work Log",
+      "description": "A record of time worked on a specific date.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "The UID of the user who owns this record." },
+        "startTime": { "type": "string", "format": "date-time" },
+        "endTime": { "type": "string", "format": "date-time" },
+        "notes": { "type": "string" },
+        "date": { "type": "string", "description": "YYYY-MM-DD for grouping" },
+        "status": { "type": "string", "enum": ["running", "completed"] }
+      },
+      "required": ["userId", "startTime", "date", "status"]
+    }
+  },
+  "firestore": {
+    "workLogs/{logId}": {
+      "schema": "WorkLog",
+      "description": "User work logs."
+    }
+  }
+}
